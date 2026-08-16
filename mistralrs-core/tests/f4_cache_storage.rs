@@ -1,7 +1,10 @@
 // Phase 0 evidence: candle DType::F4 (MX4) has no CUDA storage/cast path in the
 // pinned candle-core rev, so the 4-bit KV cache must use packed U8 storage.
 // See F4-KV-STORAGE-ASSESSMENT.md in the repo root.
-use candle_core::{DType, Device, Tensor};
+use candle_core::DType;
+
+#[cfg(feature = "cuda")]
+use candle_core::{Device, Tensor};
 
 const F4_BLOCK: usize = 32;
 const F4_BIAS: i32 = 8;

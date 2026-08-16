@@ -92,6 +92,32 @@ pub struct Config {
     pub quantization_config: Option<QuantizedConfig>,
     #[serde(default, rename = "_mistralrs_gdn_v_head_layout")]
     gdn_v_head_layout: GdnVHeadLayout,
+    #[serde(default)]
+    pub rope_scaling: Option<Qwen35YarnScaling>,
+}
+
+/// YaRN rope scaling for the Qwen3.5-family partial rotary, mirroring
+/// llama.cpp's `--rope-scaling yarn` semantics.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Qwen35YarnScaling {
+    #[serde(default = "default_yarn_rope_type")]
+    pub rope_type: String,
+    pub factor: f64,
+    pub original_max_position_embeddings: usize,
+    pub beta_fast: f64,
+    pub beta_slow: f64,
+    #[serde(default = "default_yarn_mscale")]
+    pub mscale: f64,
+    #[serde(default = "default_yarn_mscale")]
+    pub mscale_all_dim: f64,
+}
+
+fn default_yarn_rope_type() -> String {
+    "yarn".to_string()
+}
+
+fn default_yarn_mscale() -> f64 {
+    1.0
 }
 
 #[derive(Debug, Clone)]
@@ -768,14 +794,37 @@ impl Model {
                     .unwrap_or(&normal_loading_metadata.real_device);
                 if let std::collections::hash_map::Entry::Vacant(e) = ropes.entry(device.location())
                 {
-                    let rope = RotaryEmbedding::new_partial(
-                        cfg.rope_theta as f32,
-                        rot_dim,
-                        cfg.max_position_embeddings,
-                        device,
-                        is_gptx,
-                        vb_m.dtype(),
-                    )?;
+                    let rope = match &cfg.rope_scaling {
+                        Some(scaling) if scaling.rope_type == "yarn" => {
+                            RotaryEmbedding::new_partial_yarn(
+                                cfg.rope_theta as f32,
+                                rot_dim,
+                                cfg.max_position_embeddings,
+                                scaling.original_max_position_embeddings,
+                                scaling.factor as f32,
+                                scaling.mscale as f32,
+                                scaling.mscale_all_dim as f32,
+                                scaling.beta_fast as f32,
+                                scaling.beta_slow as f32,
+                                device,
+                                vb_m.dtype(),
+                            )?
+                        }
+                        Some(scaling) => {
+                            candle_core::bail!(
+                                "Unsupported rope scaling type `{}` for Qwen3-Next",
+                                scaling.rope_type
+                            )
+                        }
+                        None => RotaryEmbedding::new_partial(
+                            cfg.rope_theta as f32,
+                            rot_dim,
+                            cfg.max_position_embeddings,
+                            device,
+                            is_gptx,
+                            vb_m.dtype(),
+                        )?,
+                    };
                     e.insert(Arc::new(rope));
                 }
             }
