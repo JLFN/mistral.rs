@@ -1,7 +1,7 @@
 ---
 project: mistral.rs
 plan_start_commit: 54a89061c8174a1f4d35c7f75367339f7a713151
-last_updated_commit: 6484d377e
+last_updated_commit: 2ff8847fd
 branch: feat/qwen35-native-context-fix
 remote: fork
 handoff_written_at_context_usage: 29%
@@ -88,6 +88,16 @@ boundary.
   answers 1 (Rule 1, AGENTS.md line 34) with guardrails-only system; the
   full-shape reply is sampling-variable (FableVibes sometimes opens with a
   plan-style preamble before the answer).
+- Real open-grok session on the fixed server (2026-08-16, launched with -m
+  local-qwen-mistral): first turn prefilled the FULL injected context,
+  34003 prompt tokens (137748 B request; the earlier ~16-20k figures were
+  constructed subsets), cold 11.7 s (4328 tok/s), status 200; the run grew
+  to 53236 prompt tokens over 11 turns, all 200, prefix hitrate to 73%,
+  decode ~70-78 tok/s, GPU ~10.8 GB (no OOM). It answered the rule
+  question correctly (Rule 1) from the injected AGENTS.md, but FableVibes
+  sampling then went unstable past ~46k tokens (hallucinated rambling; one
+  attempted file edit did not land) — a model-quality caveat, not a server
+  failure.
 
 3. Next session task — settle the open items (all user decisions)
 
@@ -139,7 +149,8 @@ Notes/decisions:
   p3_prompt_30000.txt and p3_prompt_50000.txt (larger probes).
 - Git: origin = upstream EricLBuehler/mistral.rs; fork = JLFN/mistral.rs
   (public, verified 2026-08-16); feat/qwen35-yarn-long-context pushed to
-  the fork; feat/qwen35-native-context-fix is local. AGENTS.md is upstream
+  the fork; feat/qwen35-native-context-fix pushed to the fork 2026-08-16.
+  AGENTS.md is upstream
   content — byte-identical (fork rule). OSV-EVIDENCE.md at the repo root:
   800 packages scanned, 7 vulnerable, all accepted risk (no new findings
   as of the 2026-08-16 re-scan).
