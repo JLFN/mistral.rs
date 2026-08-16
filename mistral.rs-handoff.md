@@ -1,22 +1,22 @@
 ---
 project: mistral.rs
 plan_start_commit: fedc232870714f486a64a62187eccdc5e1eee41b
-last_updated_commit: cef2cde5f08cd264bea0ca2c22f07f8786b29e89
+last_updated_commit: 96a1073da63a138be6552bcbb0afd508234e1302
 branch: feat/qwen35-native-context-fix
 remote: fork
-handoff_written_at_context_usage: 5%
-handoff_written_at: 2026-08-16T13:54:59Z
-session_id: 01a00abd-c6a1-7f11-aba6-1dedd36f33c2
+handoff_written_at_context_usage: 7%
+handoff_written_at: 2026-08-16T14:10:00Z
+session_id: 01a00adb-8b34-71f0-b50c-b21163a6feb0
 ---
 
 Handoff + executable plan — mistral.rs native-context deployment (2026-08-16)
 
 The project goal (make the mistral.rs build of Qwen3.6-14B-A3B prefill and
 serve like llama.cpp at the model's NATIVE 262144 context, so open-grok can
-use it) is COMPLETE, verified end to end, and pushed. The local YaRN
-long-context work is archived and removed from this codebase. What remains
-are two user decisions and an optional rebuild — nothing is executable
-without the user picking an item.
+use it) is COMPLETE, verified end to end, and pushed. This session settled
+the Phase B and Phase C user decisions (B declined, C done). The only
+remaining item is Phase A, a user decision — nothing is executable without
+the user picking it.
 
 0. Rules for writing this document
 
@@ -31,79 +31,62 @@ observed this session.
 
 1. Session protocol
 
-The remaining work is a short list of user decisions, each a small phase
-with its own commit. On completing any phase: read the session signals at
+The remaining work is a single user decision (Phase A). On completing any
+phase: read the session signals at
 ~/.opengrok/sessions/%2Fdata%2Fmistral.rs/<session-id>/signals.json
-(contextTokensUsed / contextWindowTokens). If usage is below 40%,
-continue with the next phase immediately. At ~40% at a natural boundary:
-produce the three artifacts (this handoff, the memory entry, a clean
-committed repo) and launch a continuation session without asking. The
-backup (rule 7) runs only at commit time for open-grok config changes.
+(contextTokensUsed / contextWindowTokens). If usage is below 40%, continue
+with the next phase immediately. At ~40% at a natural boundary: produce the
+three artifacts (this handoff, the memory entry, a clean committed repo)
+and launch a continuation session without asking. The backup (rule 7) runs
+only at commit time for open-grok config changes.
 
-2. Current state (2026-08-16 — COMPLETE and verified; verified again this session)
+2. Current state (2026-08-16 — goal COMPLETE; verified again this session)
 
 - Native-262144 goal DONE and pushed: feat/qwen35-native-context-fix
-  (tip cef2cde5f) carries the two prefill fixes (687db0982 host-parked
+  (tip 96a1073da) carries the prefill fixes (687db0982 host-parked
   recurrent snapshots, 9ff71c331 2048 prefill chunk) on the F4/hybrid
-  cache base (fedc23287, 2363a2513). Fork tip == local tip; working tree
-  clean.
-- The local YaRN work is GONE: branch feat/qwen35-yarn-long-context was
-  deleted and its YaRN commit removed in the 2026-08-16 history rewrite
-  (force-pushed); the leftover rope_scaling log in qwen3_next was dropped
-  (dbe8268b2). The plan lives in issue JLFN/mistral.rs#1. Upstream's own
-  pre-existing yarn code is untouched.
+  cache base (fedc23287). Fork tip == local tip; working tree clean.
+- Phase C DONE this session: bin/mistralrs rebuilt from the rewritten tree
+  (82 s with cached ~/.cudaforge kernels, sha256 bin == target/release),
+  server restarted 2026-08-16 14:03; /health OK, log shows F4 + 8192
+  blocks + "available context length is 262144 tokens"; smoke completion
+  200 (232 tok/s). Running binary now matches the pushed code.
+- Phase B DECLINED (again, by the user this session): the F4
+  bytes_per_element fix is purely cosmetic for this launcher — it runs
+  --pa-context-len (no --pa-memory-* fraction budget), so the only effect
+  would be the "Allocating 2560 MB" log line (real pool ~1.28 GB, 5
+  KB/token; the launcher header documents this). The log line and the
+  budget math share one dtype_size variable, so they cannot be separated.
+  No code change made.
 - The server on 8891 (bin/mistralrs, flash-attn build) is healthy and
-  serves Qwen3.6-14B-A3B at native 262144 (log: "available context length
-  is 262144 tokens"). Verified E2E this week: a real open-grok session
-  prefilled the full injected context (34003 prompt tokens, 11.7 s cold),
-  grew to 53236 tokens over 11 turns, all 200, GPU ~10.8 GB, no OOM; the
-  guardrails question answered correctly (Rule 1).
-- Caveat: FableVibes sampling went unstable past ~46k tokens in that
-  session (hallucinated rambling) — a model-quality note, not a server
-  failure.
-- bin/mistralrs predates the rewrite; the native path is functionally
-  identical, so a rebuild is only needed for a byte-exact match (section 3
-  Phase C).
+  serves Qwen3.6-14B-A3B at native 262144. Prior E2E evidence (this week's
+  real open-grok session: 34003-token cold prefill in 11.7 s, 11 turns to
+  53236 tokens, all 200, GPU ~10.8 GB) stands; FableVibes sampling went
+  unstable past ~46k tokens — a model-quality note, not a server failure.
 
-3. Next unit plan — settle the open items (all user decisions, 2026-08-16)
+3. Next unit plan — Phase A (user decision, 2026-08-16)
 
-Nothing runs without a user decision. Ask which item (or none) the user
-wants before acting; do not pick silently.
+Nothing runs without a user decision. Ask before acting; do not pick
+silently. The user declined Phase A in the 2026-08-16 session.
 
 - Phase A (user decision): remove the redundant launcher
   /data/run-qwen_mistral-256k.sh (a duplicate of /data/run-qwen_mistral.sh;
   same port, same native 262144). Action: rm the file; no repo change.
   Acceptance: /data/run-qwen_mistral.sh status reports listening and
   healthy afterwards.
-- Phase B (user decision): the F4 bytes_per_element log over-report fix.
-  One-line change in mistralrs-core/src/paged_attention/mod.rs around
-  line 165: for PagedCacheType::F4 use dtype_size 0.5 (two 4-bit values
-  per byte) instead of size_in_bytes(U8) = 1.0. Effect: on
-  --pa-context-len it is cosmetic (the log reports "Allocating 1280 MB"
-  instead of 2560 MB at 262144; the context and real allocation are
-  unchanged); on --pa-memory-* fraction budgets it doubles the achieved
-  context. History: proposed once before and reverted by the user — do
-  not apply without explicit confirmation; the reasoning above is the
-  re-proposal. Acceptance: cargo check --workspace passes; after a
-  server restart the log line shows the accurate figure. Also captured as
-  step 3 of issue JLFN/mistral.rs#1.
-- Phase C (optional, user decision): rebuild the deliverable binary from
-  the rewritten tree so the running server matches the pushed code
-  byte-exactly. Command: cargo build --release --bin mistralrs --features
-  "cuda flash-attn" with PATH=/usr/local/cuda/bin and
-  LD_LIBRARY_PATH=/usr/local/cuda/lib64, then cp to bin/, then
-  /data/run-qwen_mistral.sh restart. Acceptance: /health returns OK and
-  the log shows 262144 with F4.
+- Closed: Phase B (declined twice; cosmetic-only for the --pa-context-len
+  launcher, inseparable from the budget math) and Phase C (done this
+  session, see section 2).
 - Verify, package, handoff: any phase that touches code ends with a
-  conventional commit (rule 3), an OSV scan before any push (rule 10),
-  and a fork-visibility check before pushing (rule 6). After the last
-  chosen phase, fold the outcome into section 2 and rotate this section.
+  conventional commit (rule 3), an OSV scan before any push (rule 10), and
+  a fork-visibility check before pushing (rule 6). After the last chosen
+  phase, fold the outcome into section 2 and rotate this section.
 
 Notes/decisions:
 - No YaRN and no --override-kv anywhere: the launcher runs the native
   262144; port 8891 is exclusive with llama.cpp (/data/run-qwen.sh).
-- The YaRN long-context goal (past 262144) is parked in issue #1 and is
-  not part of this codebase.
+- The YaRN long-context goal (past 262144) is parked in issue JLFN/mistral.rs#1
+  and is not part of this codebase.
 
 4. Project facts a fresh session cannot re-derive
 
@@ -119,8 +102,9 @@ Notes/decisions:
   LD_LIBRARY_PATH=/usr/local/cuda/lib64, then cp to bin/. The canonical
   /data/build builder is CPU-only and deletes target/; it is NOT used for
   this deliverable (documented CUDA exception). Flash kernels + CUTLASS
-  are cached under ~/.cudaforge (cutlass-7127592069c2fe01); the first
-  flash build takes ~13 min.
+  are cached under ~/.cudaforge (cutlass-7127592069c2fe01); an incremental
+  flash rebuild with the cache takes ~1.5 min (measured this session).
+  bin/ is untracked + gitignored.
 - Model: /home/leandro/models/qwen36-a3b/Qwen3.6-14B-A3B-FableVibes-Q4_K_M.gguf
   (directory is a symlink that dodges gemma mmproj auto-discovery).
   qwen35moe: 40 blocks, 90 experts, top_k 8, ctx 262144,
@@ -153,10 +137,11 @@ Notes/decisions:
   OSV scan before any push (rule 10); never push without a visibility
   check + asking (rule 6); canonical builder except the documented CUDA
   exception (section 4); AGENTS.md byte-identical (fork rule).
-- OPEN items (user decisions, detailed in section 3): (1) remove the
-  redundant /data/run-qwen_mistral-256k.sh; (2) re-propose the F4
-  bytes_per_element log over-report fix (reverted once before);
-  (3) optional rebuild of bin/mistralrs from the rewritten tree.
+- OPEN item (user decision, detailed in section 3): (1) remove the
+  redundant /data/run-qwen_mistral-256k.sh.
+- CLOSED this session: F4 bytes_per_element log over-report fix (declined
+  twice — cosmetic-only for the --pa-context-len launcher); rebuild of
+  bin/mistralrs (done, running).
 
 6. Progress and staleness check (run this first, every session)
 
@@ -167,7 +152,7 @@ Progress meter (how far through the plan we are):
     git log --grep "Unit: .* complete" fedc232870714f486a64a62187eccdc5e1eee41b..HEAD
 
 Staleness check (does this handoff predate newer work):
-    cd /data/mistral.rs && git log --oneline cef2cde5f08cd264bea0ca2c22f07f8786b29e89..HEAD
+    cd /data/mistral.rs && git log --oneline 96a1073da63a138be6552bcbb0afd508234e1302..HEAD
 - Any output means this handoff predates newer commits; read the log and
   diffs before trusting sections 2-5, then advance last_updated_commit in
   the frontmatter.
