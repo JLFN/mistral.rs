@@ -135,3 +135,52 @@ YaRN pipeline for the Qwen3.5 synthesized config. Effective table mscale is
 1.0199427025 in both engines; attention stays at 1/sqrt(head_dim) in both.
 Phase A is complete; the next step is Phase B (CUDA rebuild of bin/mistralrs),
 then Phase C (serve at 320000).
+
+Section 7 - Rebuild and serve verification (Phases B-C, 2026-08-16)
+
+Phase B: rebuilt bin/mistralrs with cuda + flash-attn
+(PATH=/usr/local/cuda/bin cargo build --release --bin mistralrs --features
+"cuda flash-attn"; 1m32s, all kernels cached). Copied to bin/ and verified
+the serve subcommand exposes --rope-scaling, --rope-scale, --yarn-orig-ctx,
+--override-ctx, --paged-attn, --pa-context-len, --pa-cache-type. Binary
+reports git revision 5c594e8b2.
+
+Phase C launch on the 12 GB RTX 4070 SUPER (port 8891, log
+/tmp/mistralrs-qwen-yarn.log):
+
+  bin/mistralrs serve -m /home/leandro/models/qwen36-a3b
+    -f /home/leandro/models/qwen36-a3b/Qwen3.6-14B-A3B-FableVibes-Q4_K_M.gguf
+    --port 8891 --host 0.0.0.0 --max-seqs 1
+    --paged-attn on --pa-context-len 320000 --pa-cache-type f4
+    --rope-scaling yarn --rope-scale 1.220703125 --yarn-orig-ctx 262144
+
+Boot markers observed: PagedAttention KV cache type F4 (packed u8);
+10000 GPU blocks, available context length 320000 tokens; 40 layers all on
+cuda[0]; model loaded; /health OK; smoke completion OK.
+
+Context proof (ctx_proof.py, target 320000, incremental turns, block-level
+prefix caching):
+  run 1: served prompts up to ~252k tokens with 99.83% prefix-cache hit
+  rate and 267-272 T/s decode, then the step failed with
+  CUDA_ERROR_OUT_OF_MEMORY (server survived and kept serving). GPU peak
+  11807 MiB of 12282 MiB; cache cost measured 176 KB per 32-token block,
+  i.e. 5.5 KB/token F4. The failing request was short the final ~370 MB
+  of cache blocks. Cause: total VRAM pressure (weights ~9.1 GB + CUDA
+  context + growing F4 cache), not a YaRN bug; positions 262145+ were not
+  reached in run 1.
+  run 2 (after closing Discord/Chrome GPU consumers, +0.5 GB headroom):
+  in progress when this commit was written (prompt ~196k, stable); result
+  to be recorded in a follow-up.
+
+VRAM arithmetic: the F4 per-token cost measured (5.5 KB/token) matches
+packed U8 storage (16 bytes per 32 values); the 2x budget over-report in
+the startup log is cosmetic (Phase E) - correcting it reallocates no
+actual GPU memory, so it cannot unlock 320000 on this card.
+
+RAM offload, for the record: CPU host layers are supported via an explicit
+--device-layers split (the remainder of layers defaults to CPU,
+device_map/mod.rs), but pipeline/normal.rs:850-856 disables PagedAttention
+when the mapper uses any CPU device, so the F4 cache and CPU offload are
+mutually exclusive by design. Offloaded layers run the standard bf16 KV
+cache in system RAM; context then bounds by RAM instead of VRAM, at a
+large decode-speed cost (MoE experts on CPU).
