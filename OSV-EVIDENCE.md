@@ -72,3 +72,8 @@ Notes:
 - Re-scan 2026-08-16 (after the cuda_topk fix, no lockfile change):
   800 packages scanned, 7 vulnerable packages (10 advisory ids) -
   exactly the accepted-risk set listed above. No new findings.
+- Re-scan 2026-08-16 (after Units 1-2 of feat/qwen35-native-context-fix:
+  recurrent snapshot host parking + 2048 prefill chunk + flash-attn build;
+  no lockfile change - flash-attn uses existing workspace members):
+  800 packages scanned, 7 vulnerable packages (10 advisory ids) - same
+  accepted-risk set. No new findings.
