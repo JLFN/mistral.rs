@@ -168,9 +168,12 @@ prefix caching):
   of cache blocks. Cause: total VRAM pressure (weights ~9.1 GB + CUDA
   context + growing F4 cache), not a YaRN bug; positions 262145+ were not
   reached in run 1.
-  run 2 (after closing Discord/Chrome GPU consumers, +0.5 GB headroom):
-  in progress when this commit was written (prompt ~196k, stable); result
-  to be recorded in a follow-up.
+  run 2 (after closing Discord/Chrome GPU consumers, +~0.5 GB headroom):
+  reached prompt 275837 / 280261 total on turn 1110 without OOM - past
+  run 1's death point (252k) - then killed by the user before the 320000
+  target and its recall check ran. Reclaiming the ~0.5 GB of non-server
+  GPU memory was enough to cross the earlier ceiling; the F4 cache never
+  overflowed on this run (GPU stayed under ~11.8 GB used).
 
 VRAM arithmetic: the F4 per-token cost measured (5.5 KB/token) matches
 packed U8 storage (16 bytes per 32 values); the 2x budget over-report in
