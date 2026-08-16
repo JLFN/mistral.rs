@@ -107,6 +107,7 @@ without a user decision:
 1. Remove the redundant /data/run-qwen_mistral-256k.sh launcher.
 2. Re-propose the F4 bytes_per_element log over-report fix (log says
    2560 MB at 262144; real storage ~1280 MB; the user reverted it once).
+   Also captured as step 3 of feature request JLFN/mistral.rs#1.
 
 Notes/decisions:
 - No YaRN and no --override-kv anywhere: both launchers run the native
@@ -148,10 +149,13 @@ Notes/decisions:
   og_shape_test.py (open-grok-shaped system-context request),
   p3_prompt_30000.txt and p3_prompt_50000.txt (larger probes).
 - Git: origin = upstream EricLBuehler/mistral.rs; fork = JLFN/mistral.rs
-  (public, verified 2026-08-16); feat/qwen35-yarn-long-context pushed to
-  the fork; feat/qwen35-native-context-fix pushed to the fork 2026-08-16.
-  AGENTS.md is upstream
-  content — byte-identical (fork rule). OSV-EVIDENCE.md at the repo root:
+  (public, verified 2026-08-16); feat/qwen35-native-context-fix pushed to
+  the fork 2026-08-16. The YaRN plan is archived as feature request
+  JLFN/mistral.rs#1 (issues were enabled on the fork to host it); branch
+  feat/qwen35-yarn-long-context was deleted locally and on the fork
+  2026-08-16 — its commits stay reachable via this branch's base
+  54a89061c. AGENTS.md is upstream content — byte-identical (fork rule).
+  OSV-EVIDENCE.md at the repo root:
   800 packages scanned, 7 vulnerable, all accepted risk (no new findings
   as of the 2026-08-16 re-scan).
 
