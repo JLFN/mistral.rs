@@ -1,7 +1,7 @@
 ---
 project: mistral.rs
-plan_start_commit: 54a89061c8174a1f4d35c7f75367339f7a713151
-last_updated_commit: 2ff8847fd
+plan_start_commit: fedc232870714f486a64a62187eccdc5e1eee41b
+last_updated_commit: bc2e37b63eb72b1184efb76ed08096e88e5a0660
 branch: feat/qwen35-native-context-fix
 remote: fork
 handoff_written_at_context_usage: 29%
@@ -60,7 +60,7 @@ boundary.
 2. Current state (2026-08-16 — the plan is COMPLETE; all units committed and verified)
 
 - Commits on feat/qwen35-native-context-fix, PUSHED to the fork
-  2026-08-16 (e20b1c190, 00efc0e96, 6484d377e, 8e12fdfd0, 1abf76885).
+  2026-08-16 (687db0982, 9ff71c331, 15393785c, b7608ee07, 8f60eff83).
   Working tree clean except the hook-managed handoff.
 - What the fixes are: (a) the GDN state-carrying machinery already existed
   and worked (94% hitrate, 256-token tails); the killer was ~63 MB F32
@@ -151,10 +151,12 @@ Notes/decisions:
 - Git: origin = upstream EricLBuehler/mistral.rs; fork = JLFN/mistral.rs
   (public, verified 2026-08-16); feat/qwen35-native-context-fix pushed to
   the fork 2026-08-16. The YaRN plan is archived as feature request
-  JLFN/mistral.rs#1 (issues were enabled on the fork to host it); branch
-  feat/qwen35-yarn-long-context was deleted locally and on the fork
-  2026-08-16 — its commits stay reachable via this branch's base
-  54a89061c. AGENTS.md is upstream content — byte-identical (fork rule).
+  JLFN/mistral.rs#1 (issues were enabled on the fork to host it). Branch
+  feat/qwen35-yarn-long-context was deleted and its YaRN commit
+  (ae6e0e988) was removed from this branch's history in the 2026-08-16
+  rewrite (force-push); the branch base is now fedc23287 (the F4 cache
+  commit). Upstream's own pre-existing YaRN code remains untouched.
+  AGENTS.md is upstream content — byte-identical (fork rule).
   OSV-EVIDENCE.md at the repo root:
   800 packages scanned, 7 vulnerable, all accepted risk (no new findings
   as of the 2026-08-16 re-scan).
@@ -174,12 +176,12 @@ Notes/decisions:
 
 Progress meter:
     cd /data/mistral.rs
-    git log --oneline 54a89061c8174a1f4d35c7f75367339f7a713151..HEAD
-    git diff --stat 54a89061c8174a1f4d35c7f75367339f7a713151..HEAD
-    git log --grep "Unit: .* complete" 54a89061c8174a1f4d35c7f75367339f7a713151..HEAD
+    git log --oneline fedc232870714f486a64a62187eccdc5e1eee41b..HEAD
+    git diff --stat fedc232870714f486a64a62187eccdc5e1eee41b..HEAD
+    git log --grep "Unit: .* complete" fedc232870714f486a64a62187eccdc5e1eee41b..HEAD
 
 Staleness check:
-    cd /data/mistral.rs && git log --oneline 6484d377e..HEAD
+    cd /data/mistral.rs && git log --oneline bc2e37b63eb72b1184efb76ed08096e88e5a0660..HEAD
 - Any output means this handoff predates newer commits; read the log and
   diffs before trusting sections 2-5, then advance last_updated_commit in
   the frontmatter.
