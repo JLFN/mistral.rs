@@ -1,7 +1,7 @@
 ---
 project: mistral.rs
 plan_start_commit: fedc232870714f486a64a62187eccdc5e1eee41b
-last_updated_commit: bc2e37b63eb72b1184efb76ed08096e88e5a0660
+last_updated_commit: dbe8268b2e0a8a4430606720050a7342eafaf0a4
 branch: feat/qwen35-native-context-fix
 remote: fork
 handoff_written_at_context_usage: 29%
@@ -88,6 +88,10 @@ boundary.
   answers 1 (Rule 1, AGENTS.md line 34) with guardrails-only system; the
   full-shape reply is sampling-variable (FableVibes sometimes opens with a
   plan-style preamble before the answer).
+- YaRN code removed from history (2026-08-16 rewrite): the yarn branch
+  was deleted and its YaRN commit dropped by rebase; the leftover
+  rope_scaling log in qwen3_next was removed (dbe8268b2). The plan lives
+  in issue JLFN/mistral.rs#1; the branch was force-pushed to the fork.
 - Real open-grok session on the fixed server (2026-08-16, launched with -m
   local-qwen-mistral): first turn prefilled the FULL injected context,
   34003 prompt tokens (137748 B request; the earlier ~16-20k figures were
