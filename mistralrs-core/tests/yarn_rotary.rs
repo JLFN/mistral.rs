@@ -67,6 +67,33 @@ fn yarn_matches_llama_cpp_reference_at_position_262145() {
 }
 
 #[test]
+fn yarn_matches_llama_cpp_reference_at_boundary_positions() {
+    // llama.cpp cache values (net mscale 1.0199427) at the last native
+    // position, the first beyond-native position, and the last scaled
+    // position, from the exact ggml.c / ops.cpp / llama-context.cpp chain.
+    let yarn = build_yarn();
+    let cases = [
+        (262144usize, 30usize, 0.0599453214f32, 1.0181795887f32),
+        (262145usize, 0usize, -0.9015606498f32, -0.4769397353f32),
+        (262145usize, 15usize, 0.8629114077f32, -0.5437527184f32),
+        (262145usize, 30usize, 0.0599455498f32, 1.0181795752f32),
+        (319999usize, 13usize, -0.1119046827f32, 1.0137852131f32),
+        (319999usize, 30usize, 0.0731545384f32, 1.0173158457f32),
+    ];
+    for (position, pair, expected_sin, expected_cos) in cases {
+        let (sin, cos) = rotate_pair(&yarn, position, pair);
+        assert!(
+            (sin - expected_sin).abs() < 1e-4,
+            "pos {position} pair {pair} sin: got {sin}, expected {expected_sin}"
+        );
+        assert!(
+            (cos - expected_cos).abs() < 1e-4,
+            "pos {position} pair {pair} cos: got {cos}, expected {expected_cos}"
+        );
+    }
+}
+
+#[test]
 fn yarn_high_frequency_pairs_are_pure_extrapolation_scaled_by_mscale() {
     // Pairs below the correction range (low = 14) keep the native frequency and
     // are scaled by mscale = 1 + 0.1*ln(factor); the plain rope is the reference.
