@@ -57,10 +57,9 @@ boundary.
 
 2. Current state (2026-08-16 — the plan is COMPLETE; all units committed and verified)
 
-- Commits on feat/qwen35-native-context-fix (local; push is the user's
-  call): e20b1c190 (Unit 1, host-park recurrent prefix snapshots),
-  00efc0e96 (Unit 2, 2048 prefill chunk), 6484d377e (Unit 3, E2E vs llama
-  + OSV re-scan note). Working tree clean except the hook-managed handoff.
+- Commits on feat/qwen35-native-context-fix, PUSHED to the fork
+  2026-08-16 (e20b1c190, 00efc0e96, 6484d377e, 8e12fdfd0, 1abf76885).
+  Working tree clean except the hook-managed handoff.
 - What the fixes are: (a) the GDN state-carrying machinery already existed
   and worked (94% hitrate, 256-token tails); the killer was ~63 MB F32
   snapshots per boundary parked on the GPU (~990 MB after 16 turns) until
@@ -91,12 +90,10 @@ boundary.
 3. Next session task — settle the open items (all user decisions)
 
 The Units 1-3 plan AND the open-grok E2E verification (section 2) are
-complete and committed. Nothing is executable without a user decision:
-1. Push feat/qwen35-native-context-fix to the fork (JLFN/mistral.rs is
-   public — verify visibility first per rule 6, then
-   git push fork feat/qwen35-native-context-fix).
-2. Remove the redundant /data/run-qwen_mistral-256k.sh launcher.
-3. Re-propose the F4 bytes_per_element log over-report fix (log says
+complete, committed, and pushed to the fork. Nothing is executable
+without a user decision:
+1. Remove the redundant /data/run-qwen_mistral-256k.sh launcher.
+2. Re-propose the F4 bytes_per_element log over-report fix (log says
    2560 MB at 262144; real storage ~1280 MB; the user reverted it once).
 
 Notes/decisions:
