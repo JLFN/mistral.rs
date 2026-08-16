@@ -18,3 +18,4 @@ docs/.astro/
 out/
 /bin
 /graphify-out
+/graphify-rs-out
