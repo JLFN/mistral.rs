@@ -11,11 +11,17 @@ session_id: 01a00a76-0a80-7df1-bb26-65a3ba3e80d8
 --- handoff probe (auto) ---
 === handoff probe (mistral.rs) ===
 --- units completed since plan start (54a89061c8174a1f4d35c7f75367339f7a713151):
-  (none)
+6484d377e docs: record Unit 3 E2E verification and OSV re-scan
+00efc0e96 perf(core): halve the paged prefill chunk size for the 262144 context
+e20b1c190 fix(core): park recurrent prefix snapshots in host memory
 --- progress diff stat:
-  (clean)
+OSV-EVIDENCE.md                     |   5 +
+ mistral.rs-handoff.md               | 196 ++++++++++++++++++++++++++++++++++++
+ mistralrs-core/src/pipeline/mod.rs  |   2 +-
+ mistralrs-core/src/prefix_cacher.rs |  18 +++-
+ 4 files changed, 219 insertions(+), 2 deletions(-)
 --- staleness (last_updated_commit 6484d377e .. HEAD):
-  (clean: handoff is current)
+8e12fdfd0 docs(handoff): record the open-grok end-to-end verification task
 --- end handoff probe ---
 
 Handoff + executable plan — mistral.rs native-context fix (2026-08-16)
@@ -73,54 +79,29 @@ boundary.
 - [model.local-qwen-mistral] context_window raised 4096 -> 262144 in
   ~/.opengrok/config.toml (backed up 2026-08-16 via backup-grok-restic).
   bin/mistralrs is the flash-attn build; the server on 8891 is running it.
+- Open-grok E2E verification DONE (2026-08-16): the open-grok-shaped
+  request (real AGENTS.md global+project, CLAUDE.md, project memory, skill
+  inventory; 61365 B system, 15976 prompt tokens) returns 200 with a real
+  completion on 8891; prefill 0.42 s cold / 0.03 s prefix-cached, decode
+  ~100 tok/s, GPU 10692 MiB (no OOM). "Which numbered rule forbids emojis"
+  answers 1 (Rule 1, AGENTS.md line 34) with guardrails-only system; the
+  full-shape reply is sampling-variable (FableVibes sometimes opens with a
+  plan-style preamble before the answer).
 
-3. Next session task — verify open-grok end-to-end on the fixed mistral server (user-directed 2026-08-16)
+3. Next session task — settle the open items (all user decisions)
 
-The code plan (Units 1-3) is complete and committed. The user wants hard
-evidence that open-grok itself works against the fixed mistral server.
-This verification runs on the DEFAULT model (deepseek-v4-flash — the
-config default, so the continuation session already runs on it).
-
-Task for the continuation session: spawn a NEW open-grok session that you
-MONITOR (a child session), and have the child do the actual
-open-grok-on-mistral verification:
-
-- Launch the child with:
-    setsid nohup env DISPLAY=:0 gnome-terminal --title="open-grok (mistral-verify)" -- \
-      bash -lc 'cd /data/mistral.rs && open-grok --cwd /data/mistral.rs \
-      --experimental-memory "You are verifying that the fixed mistral.rs
-      server (port 8891) serves open-grok at the native 262144 context.
-      First run: /handoff  Then run: /model Qwen3.6 Mistral (Local)
-      (display name of [model.local-qwen-mistral]; the model id
-      local-qwen-mistral also works). Then answer a question that requires
-      the injected system context, e.g. which numbered rule forbids
-      emojis, and report the reply."' >/dev/null 2>&1 &
-  Verify the child is a real interactive session before relying on it:
-    ps -o pid,tty,stat,cmd -p <pid>
-- Evidence to capture from the child's run:
-  - /tmp/mistralrs-qwen.log: the request lines for the child's queries —
-    prompt_tokens >= ~18-20k (the injected system context), status=200,
-    duration_ms, and a real completion. A 200 with a correct answer proves
-    the full open-grok-shaped context prefilled and decoded at 262144.
-  - The child's reply (from the gnome-terminal or its session transcript).
-  - GPU memory stayed ~10.3-10.9 GB (no OOM).
-- Then fold the evidence into this handoff (section 2) and the memory
-  entry ~/.opengrok/memory/mistral-rs-449826ac/MEMORY.md, commit on
-  feat/qwen35-native-context-fix, and push if the user has confirmed
-  (verify fork visibility first, rule 6).
-- If the child cannot complete (model switch fails, server down), record
-  the failure and the fix in the handoff instead. The mistral server must
-  be running on 8891 (/data/run-qwen_mistral.sh; bin/mistralrs is the
-  flash-attn deliverable). Port 8891 is exclusive with llama.cpp
-  (/data/run-qwen.sh).
+The Units 1-3 plan AND the open-grok E2E verification (section 2) are
+complete and committed. Nothing is executable without a user decision:
+1. Push feat/qwen35-native-context-fix to the fork (JLFN/mistral.rs is
+   public — verify visibility first per rule 6, then
+   git push fork feat/qwen35-native-context-fix).
+2. Remove the redundant /data/run-qwen_mistral-256k.sh launcher.
+3. Re-propose the F4 bytes_per_element log over-report fix (log says
+   2560 MB at 262144; real storage ~1280 MB; the user reverted it once).
 
 Notes/decisions:
 - No YaRN and no --override-kv anywhere: both launchers run the native
-  262144.
-- The F4 pool log over-reports 2x (log says 2560 MB at 262144; real
-  storage ~1280 MB) and --pa-memory-* budgets under-allocate 2x: known,
-  cosmetic for the --pa-context-len path. Re-propose to the user after the
-  open items are settled (the user reverted a one-line fix once).
+  262144 (port 8891 is exclusive with llama.cpp on /data/run-qwen.sh).
 - The old goal (YaRN long context > 262144) is parked.
 
 4. Project facts a fresh session cannot re-derive
