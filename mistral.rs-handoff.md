@@ -15,12 +15,14 @@ session_id: 01a00a76-0a80-7df1-bb26-65a3ba3e80d8
 00efc0e96 perf(core): halve the paged prefill chunk size for the 262144 context
 e20b1c190 fix(core): park recurrent prefix snapshots in host memory
 --- progress diff stat:
-OSV-EVIDENCE.md                     |   5 +
- mistral.rs-handoff.md               | 196 ++++++++++++++++++++++++++++++++++++
+OSV-EVIDENCE.md                     |   5 ++
+ mistral.rs-handoff.md               | 174 ++++++++++++++++++++++++++++++++++++
  mistralrs-core/src/pipeline/mod.rs  |   2 +-
  mistralrs-core/src/prefix_cacher.rs |  18 +++-
- 4 files changed, 219 insertions(+), 2 deletions(-)
+ 4 files changed, 197 insertions(+), 2 deletions(-)
 --- staleness (last_updated_commit 6484d377e .. HEAD):
+f03eee02d docs(handoff): record the fork push of feat/qwen35-native-context-fix
+1abf76885 docs(handoff): record open-grok E2E verification on the fixed mistral server
 8e12fdfd0 docs(handoff): record the open-grok end-to-end verification task
 --- end handoff probe ---
 
@@ -149,12 +151,8 @@ Notes/decisions:
   (rule 12); never push without a visibility check + asking (rule 6);
   canonical builder except the documented CUDA exception (section 4);
   AGENTS.md byte-identical (fork rule).
-- OPEN items (all user decisions): (1) run the open-grok end-to-end
-  verification on the fixed mistral server (section 3 — the continuation
-  session's task, default model deepseek-v4-flash); (2) push
-  feat/qwen35-native-context-fix to the fork (verify visibility first,
-  rule 6; the branch is local today); (3) remove the redundant
-  /data/run-qwen_mistral-256k.sh; (4) re-propose the F4 bytes_per_element
+- OPEN items (all user decisions): (1) remove the redundant
+  /data/run-qwen_mistral-256k.sh; (2) re-propose the F4 bytes_per_element
   log fix (the "2560 MB allocated" over-report; user reverted it once).
 
 6. Progress and staleness check (run this first, every session)
