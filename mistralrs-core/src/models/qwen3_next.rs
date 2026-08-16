@@ -760,16 +760,6 @@ impl Model {
 
         // Build RoPE for attention layers (partial rotary)
         let rot_dim = (cfg.head_dim as f64 * cfg.partial_rotary_factor) as usize;
-        if let Some(scaling) = &cfg.rope_scaling {
-            tracing::info!(
-                "Qwen3Next: building {} rotary (rot dim {}, factor {}, orig ctx {}, target ctx {})",
-                scaling.rope_type,
-                rot_dim,
-                scaling.factor,
-                scaling.original_max_position_embeddings,
-                cfg.max_position_embeddings
-            );
-        }
         let mut ropes = HashMap::new();
         for (i, layer_type) in layer_types.iter().enumerate().take(cfg.num_hidden_layers) {
             if matches!(layer_type, LayerType::FullAttention) {
