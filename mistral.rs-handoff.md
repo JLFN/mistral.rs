@@ -1,13 +1,30 @@
 ---
 project: mistral.rs
 plan_start_commit: fedc232870714f486a64a62187eccdc5e1eee41b
-last_updated_commit: 96a1073da63a138be6552bcbb0afd508234e1302
+last_updated_commit: c4b631be0
 branch: feat/qwen35-native-context-fix
 remote: fork
-handoff_written_at_context_usage: 7%
+handoff_written_at_context_usage: 13%
 handoff_written_at: 2026-08-16T14:10:00Z
 session_id: 01a00adb-8b34-71f0-b50c-b21163a6feb0
 ---
+--- handoff probe (auto) ---
+=== handoff probe (mistral.rs) ===
+--- units completed since plan start (fedc232870714f486a64a62187eccdc5e1eee41b):
+15393785c docs: record Unit 3 E2E verification and OSV re-scan
+9ff71c331 perf(core): halve the paged prefill chunk size for the 262144 context
+687db0982 fix(core): park recurrent prefix snapshots in host memory
+--- progress diff stat:
+OSV-EVIDENCE.md                         |   5 +
+ mistral.rs-handoff.md                   | 160 ++++++++++++++++++++++++++++++++
+ mistralrs-core/src/models/qwen3_next.rs |  10 --
+ mistralrs-core/src/pipeline/mod.rs      |   2 +-
+ mistralrs-core/src/prefix_cacher.rs     |  18 +++-
+ 5 files changed, 183 insertions(+), 12 deletions(-)
+--- staleness (last_updated_commit 96a1073da63a138be6552bcbb0afd508234e1302 .. HEAD):
+c4b631be0 docs(handoff): record the Phase C rebuild and the Phase B decline
+--- end handoff probe ---
+
 
 Handoff + executable plan — mistral.rs native-context deployment (2026-08-16)
 
@@ -43,26 +60,19 @@ only at commit time for open-grok config changes.
 2. Current state (2026-08-16 — goal COMPLETE; verified again this session)
 
 - Native-262144 goal DONE and pushed: feat/qwen35-native-context-fix
-  (tip 96a1073da) carries the prefill fixes (687db0982 host-parked
+  (tip c4b631be0) carries the prefill fixes (687db0982 host-parked
   recurrent snapshots, 9ff71c331 2048 prefill chunk) on the F4/hybrid
-  cache base (fedc23287). Fork tip == local tip; working tree clean.
-- Phase C DONE this session: bin/mistralrs rebuilt from the rewritten tree
-  (82 s with cached ~/.cudaforge kernels, sha256 bin == target/release),
-  server restarted 2026-08-16 14:03; /health OK, log shows F4 + 8192
-  blocks + "available context length is 262144 tokens"; smoke completion
-  200 (232 tok/s). Running binary now matches the pushed code.
-- Phase B DECLINED (again, by the user this session): the F4
-  bytes_per_element fix is purely cosmetic for this launcher — it runs
-  --pa-context-len (no --pa-memory-* fraction budget), so the only effect
-  would be the "Allocating 2560 MB" log line (real pool ~1.28 GB, 5
-  KB/token; the launcher header documents this). The log line and the
-  budget math share one dtype_size variable, so they cannot be separated.
-  No code change made.
-- The server on 8891 (bin/mistralrs, flash-attn build) is healthy and
-  serves Qwen3.6-14B-A3B at native 262144. Prior E2E evidence (this week's
-  real open-grok session: 34003-token cold prefill in 11.7 s, 11 turns to
-  53236 tokens, all 200, GPU ~10.8 GB) stands; FableVibes sampling went
-  unstable past ~46k tokens — a model-quality note, not a server failure.
+  base (fedc23287). Fork tip == local tip; tree clean.
+- Phase C DONE: bin/mistralrs rebuilt (git rev 96a1073da, sha verified),
+  restarted, /health OK, F4 + 8192 blocks + 262144. E2E re-verified:
+  og_shape 200/16704 tok (correct Rule 1); ctx_proof 20053 tok, 95.6%
+  hitrate; real open-grok session prefilled full 39665-token context
+  cold in 8.4 s, 200, GPU 11.2 GB, no OOM; stable 10-min watch.
+- Phase B DECLINED (again): cosmetic-only for the --pa-context-len
+  launcher (log 2560 MB vs real ~1.28 GB pool); inseparable from the
+  budget math, no code change.
+- Server healthy at native 262144; FableVibes recall replies degenerate
+  at ~20k (model quality, not a server failure).
 
 3. Next unit plan — Phase A (user decision, 2026-08-16)
 
